@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUERER (TO WANT) TEST</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .hidden-section { display: none; }
+        
+        /* Word Tile Styles */
+        .word-tile {
+            transition: all 0.2s;
+            user-select: none;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #cbd5e1; /* mimic 3d button */
+            text-transform: lowercase; /* Visual enforcement */
+        }
+        .word-tile:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .answer-area:empty::before {
+            content: 'Tap words below to build sentence...';
+            color: #9ca3af;
+            font-style: italic;
+            font-size: 0.9rem;
+            align-self: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-800 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold uppercase">QUERER (TO WANT) TEST</h1>
+                <p class="text-xs text-blue-200">Spanish 1 • Sentence Structure</p>
+            </div>
+            <button onclick="window.toggleTeacherModal()" class="text-xs bg-blue-900 hover:bg-blue-700 px-3 py-1 rounded transition cursor-pointer">
+                <i class="fas fa-lock mr-1"></i> Teacher Access
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto p-6">
+        
+        <!-- Student Login Form -->
+        <div id="student-login" class="bg-white p-8 rounded-xl shadow-lg fade-in">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800 border-b pb-2">Student Identification</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-semibold mb-2">First Name</label>
+                    <input type="text" id="fname" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter your first name">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2">Last Name</label>
+                    <input type="text" id="lname" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter your last name">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2">Student ID (5 Digits)</label>
+                    <input type="text" id="student-id" maxlength="5" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="12345" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2">Period</label>
+                    <select id="period" class="w-full p-3 border rounded-lg bg-white">
+                        <option>1st</option>
+                        <option>A2</option>
+                        <option>A4</option>
+                        <option>B3</option>
+                        <option>B4</option>
+                        <option>5th</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition transform hover:scale-[1.01]">
+                Start Exam
+            </button>
+        </div>
+
+        <!-- Quiz Container (Hidden initially) -->
+        <div id="quiz-container" class="hidden-section fade-in">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="bg-blue-50 p-4 border-b border-blue-100 flex justify-between items-center">
+                    <span id="student-display" class="font-semibold text-blue-800"></span>
+                    <span class="text-sm text-gray-500">50 Questions</span>
+                </div>
+                
+                <div class="bg-yellow-50 p-4 border-b border-yellow-100 text-sm text-yellow-800">
+                    <i class="fas fa-info-circle mr-1"></i> 
+                    <strong>Instructions:</strong> Tap words in the "Word Bank" to move them to the answer line. Arrange them to form the correct Spanish sentence. <span class="font-bold text-red-600">Note: Words are lowercase and punctuation is removed to increase difficulty.</span>
+                </div>
+
+                <div id="questions-list" class="p-6 space-y-10">
+                    <!-- Questions injected via JS -->
+                </div>
+                <div class="p-6 bg-gray-50 border-t flex justify-center">
+                    <button onclick="submitExam()" class="bg-green-600 hover:bg-green-700 text-white text-lg font-bold py-3 px-12 rounded-full shadow-lg transition transform hover:-translate-y-1">
+                        Submit Exam
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Section (Hidden initially) -->
+        <div id="result-container" class="hidden-section fade-in text-center py-10">
+            <div class="bg-white p-8 rounded-xl shadow-xl max-w-2xl mx-auto">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-check text-3xl text-green-600"></i>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">Exam Completed!</h2>
+                <p class="text-gray-600 mb-6">Your score has been recorded.</p>
+                
+                <div class="bg-gray-100 p-4 rounded-lg mb-8">
+                    <p class="text-sm text-gray-500 uppercase tracking-wide">Final Score</p>
+                    <p id="final-score-display" class="text-5xl font-bold text-blue-900 mt-2">0%</p>
+                </div>
+
+                <!-- High Visibility Warning -->
+                <div class="bg-red-600 border-4 border-red-800 p-6 rounded-xl text-center text-white mb-8 shadow-2xl">
+                    <i class="fas fa-file-download text-5xl mb-4 text-yellow-300 animate-bounce"></i>
+                    <h3 class="text-2xl font-black uppercase mb-4 tracking-wide border-b-2 border-red-400 pb-2">⚠ ACTION REQUIRED ⚠</h3>
+                    <p class="text-xl font-bold leading-tight mb-2">
+                        DOWNLOAD THE FILE AND SEND IT TO YOUR TEACHER!!!
+                    </p>
+                    <p class="text-lg">
+                        Look for <code id="filename-display" class="bg-white text-red-600 px-2 py-1 rounded font-mono font-bold mx-1 text-base">result.csv</code> in your downloads folder.
+                    </p>
+                </div>
+
+                <!-- Manual Download Button -->
+                <div class="mb-6">
+                    <p class="text-sm text-gray-500 mb-2">Did the file not download automatically?</p>
+                    <button onclick="downloadResult(lastResultData)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition flex items-center justify-center mx-auto gap-2">
+                        <i class="fas fa-download"></i> Download File Again
+                    </button>
+                </div>
+
+                <div class="border-t pt-4">
+                    <button onclick="location.reload()" class="text-blue-600 hover:text-blue-800 font-semibold underline">Start New Session</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teacher Dashboard (Hidden) -->
+        <div id="teacher-dashboard" class="hidden-section fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-chalkboard-teacher text-blue-600 mr-2"></i>Teacher Dashboard</h2>
+                    <button onclick="logoutTeacher()" class="text-red-500 hover:text-red-700 font-medium">Logout</button>
+                </div>
+
+                <!-- Data Import -->
+                <div class="bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl p-8 text-center mb-8" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-blue-400 mb-3"></i>
+                    <p class="font-semibold text-blue-900">Upload Student Results</p>
+                    <p class="text-sm text-blue-600 mb-4">Drag & drop student <strong>.csv</strong> files here or click to select</p>
+                    <input type="file" id="file-upload" multiple class="hidden" onchange="handleFiles(this.files)" accept=".csv">
+                    <button onclick="document.getElementById('file-upload').click()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">Select Files</button>
+                </div>
+
+                <!-- Statistics Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white border rounded-xl p-4 shadow-sm">
+                        <p class="text-gray-500 text-sm">Total Students</p>
+                        <p id="stat-count" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-white border rounded-xl p-4 shadow-sm">
+                        <p class="text-gray-500 text-sm">Average Score</p>
+                        <p id="stat-avg" class="text-3xl font-bold text-blue-600">0%</p>
+                    </div>
+                    <div class="bg-white border rounded-xl p-4 shadow-sm">
+                        <p class="text-gray-500 text-sm">Highest Score</p>
+                        <p id="stat-high" class="text-3xl font-bold text-green-600">0%</p>
+                    </div>
+                </div>
+
+                <!-- Top 3 Missed -->
+                <div class="bg-red-50 rounded-xl p-6 mb-8 border border-red-100">
+                    <h3 class="text-lg font-bold text-red-800 mb-4"><i class="fas fa-exclamation-triangle mr-2"></i>Top 3 Most Missed Questions</h3>
+                    <div id="missed-questions-list" class="space-y-3">
+                        <p class="text-gray-500 italic">Upload data to see insights.</p>
+                    </div>
+                </div>
+
+                <!-- Results Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b">
+                                <th class="p-4 font-semibold text-gray-600">Name</th>
+                                <th class="p-4 font-semibold text-gray-600">Period</th>
+                                <th class="p-4 font-semibold text-gray-600">Score</th>
+                                <th class="p-4 font-semibold text-gray-600">Missed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body">
+                            <!-- Rows injected JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Password Modal -->
+    <div id="password-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[100]">
+        <div class="bg-white p-6 rounded-lg shadow-2xl w-96">
+            <h3 class="text-lg font-bold mb-4">Teacher Access</h3>
+            <input type="password" id="teacher-pwd" class="w-full border p-2 rounded mb-4" placeholder="Enter Password">
+            <p id="pwd-error" class="text-red-500 text-sm mb-2 hidden">Incorrect password</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="toggleTeacherModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                <button onclick="verifyTeacher()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Login</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// --- Configuration ---
+const TEACHER_PASSWORD = "admin"; 
+
+// --- Sentence Building Data (50 Questions) ---
+// Keys: 'eng' (Prompt), 'span' (Correct Sentence), 'distractor' (Extra wrong word), 'alts' (Array of alternative correct sentences)
+const rawQuizData = [
+    // Basic Conjugations
+    { eng: "I want water.", span: "Yo quiero agua.", distractor: "Comes" },
+    { eng: "You want a book.", span: "Tú quieres un libro.", distractor: "Tengo" },
+    { eng: "He wants a car.", span: "Él quiere un coche.", distractor: "Tienes" },
+    { eng: "She wants a house.", span: "Ella quiere una casa.", distractor: "Es" },
+    { eng: "I want to eat.", span: "Yo quiero comer.", distractor: "Voy" },
+    { eng: "You want money.", span: "Tú quieres dinero.", distractor: "Estás" },
+    { eng: "He wants to sleep.", span: "Él quiere dormir.", distractor: "Duerme" },
+    { eng: "She wants a cat.", span: "Ella quiere un gato.", distractor: "Tiene" },
+    { eng: "I want a friend.", span: "Yo quiero un amigo.", distractor: "Soy" },
+    { eng: "You want to dance.", span: "Tú quieres bailar.", distractor: "Bailas" },
+
+    // Plural Conjugations
+    { eng: "We want pizza.", span: "Nosotros queremos pizza.", distractor: "Quieren" },
+    { eng: "They want coffee.", span: "Ellos quieren café.", distractor: "Queremos" },
+    { eng: "You all want to play.", span: "Ustedes quieren jugar.", distractor: "Juegan" },
+    { eng: "We want to travel.", span: "Nosotros queremos viajar.", distractor: "Viajamos" },
+    { eng: "They (fem) want shoes.", span: "Ellas quieren zapatos.", distractor: "Son" },
+    { eng: "We want a dog.", span: "Nosotros queremos un perro.", distractor: "Tenemos" },
+    { eng: "They want to run.", span: "Ellos quieren correr.", distractor: "Corren" },
+    { eng: "You all want water.", span: "Ustedes quieren agua.", distractor: "Beben" },
+    { eng: "We want to study.", span: "Queremos estudiar.", distractor: "Estudiamos" },
+    { eng: "They want a party.", span: "Ellos quieren una fiesta.", distractor: "Tienen" },
+
+    // Questions (¿?) - Updated with Alternatives
+    { eng: "Do you want bread?", span: "¿ Quieres pan ?", distractor: "Comes" },
+    { eng: "What do you want?", span: "¿ Qué quieres ?", distractor: "Haces" },
+    
+    // Explicit Subject Questions (Allow variations)
+    { 
+        eng: "Does she want to go?", 
+        span: "¿ Quiere ella ir ?", 
+        distractor: "Va",
+        alts: ["¿ Ella quiere ir ?", "¿ Quiere ir ella ?"]
+    },
+    { 
+        eng: "Do they want milk?", 
+        span: "¿ Quieren ellos leche ?", 
+        distractor: "Beben",
+        alts: ["¿ Ellos quieren leche ?", "¿ Quieren leche ellos ?"] 
+    },
+    { 
+        eng: "Do we want to leave?", 
+        span: "¿ Queremos salir ?", 
+        distractor: "Salimos",
+        alts: ["¿ Queremos salir nosotros ?", "¿ Nosotros queremos salir ?"]
+    },
+    { eng: "Who wants ice cream?", span: "¿ Quién quiere helado ?", distractor: "Tiene" },
+    { 
+        eng: "Do you (formal) want tea?", 
+        span: "¿ Quiere usted té ?", 
+        distractor: "Bebe",
+        alts: ["¿ Usted quiere té ?", "¿ Quiere té usted ?"]
+    },
+    { 
+        eng: "Do you all want to eat?", 
+        span: "¿ Quieren ustedes comer ?", 
+        distractor: "Comen",
+        alts: ["¿ Ustedes quieren comer ?", "¿ Quieren comer ustedes ?"]
+    },
+    { 
+        eng: "What does he want?", 
+        span: "¿ Qué quiere él ?", 
+        distractor: "Hace",
+        alts: ["¿ Qué él quiere ?"]
+    },
+    { eng: "Do you want to help?", span: "¿ Quieres ayudar ?", distractor: "Ayudas" },
+
+    // Negatives (No...)
+    { eng: "I do not want to go.", span: "No quiero ir.", distractor: "Voy" },
+    { eng: "She does not want pizza.", span: "Ella no quiere pizza.", distractor: "Come" },
+    { eng: "We do not want problems.", span: "No queremos problemas.", distractor: "Tenemos" },
+    { eng: "They do not want to work.", span: "Ellos no quieren trabajar.", distractor: "Trabajan" },
+    { eng: "You do not want water.", span: "Tú no quieres agua.", distractor: "Bebes" },
+    { eng: "He does not want a car.", span: "Él no quiere un coche.", distractor: "Tiene" },
+    { eng: "I do not want to study.", span: "No quiero estudiar.", distractor: "Estudio" },
+    { eng: "They do not want money.", span: "Ellos no quieren dinero.", distractor: "Son" },
+    { eng: "We do not want to wait.", span: "No queremos esperar.", distractor: "Esperamos" },
+    { eng: "You do not want to listen.", span: "No quieres escuchar.", distractor: "Escuchas" },
+
+    // Complex / Objects / Infinitive Combos
+    { eng: "I want the red shirt.", span: "Quiero la camisa roja.", distractor: "Tengo" },
+    { eng: "Do you want to buy this?", span: "¿ Quieres comprar esto ?", distractor: "Compras" },
+    { eng: "We want to learn Spanish.", span: "Queremos aprender español.", distractor: "Hablamos" },
+    { eng: "They want to watch a movie.", span: "Ellos quieren ver una película.", distractor: "Ven" },
+    { eng: "She wants a new computer.", span: "Ella quiere una computadora nueva.", distractor: "Es" },
+    { eng: "He wants to play soccer.", span: "Él quiere jugar al fútbol.", distractor: "Juega" },
+    { eng: "I want to visit my grandma.", span: "Quiero visitar a mi abuela.", distractor: "Veo" },
+    { eng: "Do you want to drink water?", span: "¿ Quieres beber agua ?", distractor: "Bebes" },
+    { eng: "We want to go to the beach.", span: "Queremos ir a la playa.", distractor: "Vamos" },
+    { eng: "They want to speak now.", span: "Ellos quieren hablar ahora.", distractor: "Hablan" }
+];
+
+let studentData = { fname: "", lname: "", studentId: "", period: "", answers: [] };
+let lastResultData = null;
+let currentSessionQuiz = []; // Holds randomized question objects with word shuffling state
+
+// --- Helper Functions ---
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+// Helper to normalize strings (Remove punctuation, lowercase) for Checking logic
+function normalizeToken(str) {
+    // Convert to lowercase
+    // Remove periods (.) and commas (,) to reduce position hints
+    // KEEP question marks (?¿) and exclamation points (!¡) as requested
+    return str.toLowerCase().replace(/[.,]/g, "").trim();
+}
+
+// Helper to normalize a full sentence string into the "space separated" token format expected by the grader
+function normalizeSentence(sentence) {
+    const tokens = sentence.split(' ').filter(t => t.length > 0);
+    return tokens.map(normalizeToken).join(' ');
+}
+
+// --- Student Flow ---
+
+function startQuiz() {
+    const f = document.getElementById('fname').value.trim();
+    const l = document.getElementById('lname').value.trim();
+    const id = document.getElementById('student-id').value.trim();
+    const p = document.getElementById('period').value;
+
+    if (!f || !l || !id) { alert("Please enter your full name and Student ID."); return; }
+    if (id.length !== 5) { alert("Student ID must be exactly 5 digits."); return; }
+
+    // Check for previous attempt using Student ID
+    const uniqueId = `quiz_taken_${id}`;
+    if (localStorage.getItem(uniqueId)) {
+        alert("Access Denied: This Student ID has already submitted the exam.");
+        return;
+    }
+
+    studentData.fname = f;
+    studentData.lname = l;
+    studentData.studentId = id;
+    studentData.period = p;
+
+    // --- Prepare Randomized Quiz ---
+    // 1. Process raw data into playable objects
+    let processedData = rawQuizData.map((item, index) => {
+        // Prepare main answer
+        const mainNormalized = normalizeSentence(item.span);
+        
+        // Prepare alternative answers if they exist
+        const validAnswers = [mainNormalized];
+        if (item.alts && Array.isArray(item.alts)) {
+            item.alts.forEach(alt => {
+                validAnswers.push(normalizeSentence(alt));
+            });
+        }
+
+        // Generate word bank tokens from the MAIN answer + Distractor
+        const rawTokens = item.span.split(' ').filter(t => t.length > 0);
+        const correctTokens = rawTokens.map(normalizeToken).filter(t => t.length > 0);
+        const cleanDistractor = normalizeToken(item.distractor);
+        const allWords = [...correctTokens, cleanDistractor];
+        
+        // Create unique objects for each word
+        const wordObjects = allWords.map((word, wIndex) => ({
+            id: `q${index}_w${wIndex}`,
+            text: word
+        }));
+
+        return {
+            originalIndex: index,
+            question: item.eng,
+            validAnswers: validAnswers, // Array of valid sentence strings
+            words: shuffleArray([...wordObjects]) // Shuffled bank
+        };
+    });
+
+    // 2. Shuffle the Questions Order
+    currentSessionQuiz = shuffleArray(processedData);
+
+    document.getElementById('student-display').innerText = `${l}, ${f} (${p})`;
+    document.getElementById('student-login').classList.add('hidden-section');
+    document.getElementById('quiz-container').classList.remove('hidden-section');
+
+    renderQuestions();
+}
+
+function renderQuestions() {
+    const container = document.getElementById('questions-list');
+    
+    container.innerHTML = currentSessionQuiz.map((q, qIdx) => `
+        <div class="mb-8 p-6 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition" id="q-container-${qIdx}">
+            <div class="mb-4">
+                <span class="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded mb-2">Question ${qIdx + 1}</span>
+                <p class="text-xl font-semibold text-gray-800">Translate: <span class="text-blue-700 italic">"${q.question}"</span></p>
+            </div>
+            
+            <!-- Answer Area (Drop Zone) -->
+            <div id="answer-area-${qIdx}" class="answer-area min-h-[60px] bg-blue-50 border-2 border-dashed border-blue-200 rounded-lg p-3 flex flex-wrap gap-2 mb-4 transition-colors hover:border-blue-400">
+                <!-- Words moved here will appear here -->
+            </div>
+
+            <!-- Word Bank -->
+            <div id="word-bank-${qIdx}" class="flex flex-wrap gap-2 p-2">
+                ${q.words.map(word => `
+                    <button 
+                        id="${word.id}" 
+                        onclick="toggleWord('${qIdx}', '${word.id}', '${word.text}')" 
+                        class="word-tile bg-white border border-gray-300 text-gray-700 font-medium px-4 py-2 rounded-lg shadow-sm hover:bg-gray-50 active:scale-95"
+                    >
+                        ${word.text}
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+// Moves word between Bank and Answer Area
+window.toggleWord = function(qIdx, wordId, wordText) {
+    const btn = document.getElementById(wordId);
+    const bank = document.getElementById(`word-bank-${qIdx}`);
+    const answer = document.getElementById(`answer-area-${qIdx}`);
+    
+    if (btn.parentNode === bank) {
+        // Move to Answer
+        answer.appendChild(btn);
+        btn.classList.replace('bg-white', 'bg-blue-600');
+        btn.classList.replace('text-gray-700', 'text-white');
+        btn.classList.replace('border-gray-300', 'border-blue-600');
+    } else {
+        // Move back to Bank
+        bank.appendChild(btn);
+        btn.classList.replace('bg-blue-600', 'bg-white');
+        btn.classList.replace('text-white', 'text-gray-700');
+        btn.classList.replace('border-blue-600', 'border-gray-300');
+    }
+};
+
+function submitExam() {
+    let score = 0;
+    let missedIndices = [];
+
+    // Evaluate each question
+    currentSessionQuiz.forEach((q, idx) => {
+        const answerArea = document.getElementById(`answer-area-${idx}`);
+        const selectedButtons = Array.from(answerArea.children);
+        
+        // Reconstruct sentence from button text
+        const studentSentence = selectedButtons.map(btn => btn.innerText.trim()).join(' ');
+        
+        // Check if student sentence matches ANY valid answer
+        if (q.validAnswers.includes(studentSentence)) {
+            score++;
+        } else {
+            missedIndices.push(q.originalIndex);
+        }
+    });
+
+    // Mark exam as taken
+    const uniqueId = `quiz_taken_${studentData.studentId}`;
+    localStorage.setItem(uniqueId, "true");
+
+    const finalScore = Math.round((score / currentSessionQuiz.length) * 100);
+    const resultPayload = {
+        name: `${studentData.lname}, ${studentData.fname}`,
+        studentId: studentData.studentId,
+        period: studentData.period,
+        score: finalScore,
+        rawScore: score,
+        total: currentSessionQuiz.length,
+        missed: missedIndices,
+        timestamp: new Date().toISOString()
+    };
+
+    lastResultData = resultPayload;
+
+    document.getElementById('quiz-container').classList.add('hidden-section');
+    document.getElementById('result-container').classList.remove('hidden-section');
+    document.getElementById('final-score-display').innerText = finalScore + "%";
+    
+    downloadResult(resultPayload);
+}
+
+function downloadResult(data) {
+    if (!data) return; 
+    
+    const headers = ["Name", "StudentID", "Period", "Score", "RawScore", "Total", "Timestamp", "MissedQuestionIndices"];
+    const safeName = data.name.replace(/"/g, '""');
+    const missedStr = data.missed.join('|');
+    
+    const row = [
+        `"${safeName}"`,
+        `"${data.studentId}"`,
+        `"${data.period}"`,
+        data.score,
+        data.rawScore,
+        data.total,
+        `"${data.timestamp}"`,
+        `"${missedStr}"`
+    ];
+    
+    const csvContent = headers.join(",") + "\n" + row.join(",");
+    const dataStr = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+    const downloadAnchorNode = document.createElement('a');
+    const fileName = `Result_${studentData.lname.replace(/[^a-z0-9]/gi, '')}_${studentData.fname.replace(/[^a-z0-9]/gi, '')}.csv`;
+    
+    document.getElementById('filename-display').innerText = fileName;
+    
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", fileName);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+}
+
+// --- Teacher Flow ---
+
+function toggleTeacherModal() {
+    const modal = document.getElementById('password-modal');
+    modal.classList.toggle('hidden');
+    document.getElementById('pwd-error').classList.add('hidden');
+    document.getElementById('teacher-pwd').value = "";
+}
+
+function verifyTeacher() {
+    const pwd = document.getElementById('teacher-pwd').value;
+    if (pwd === TEACHER_PASSWORD) {
+        toggleTeacherModal();
+        document.getElementById('student-login').classList.add('hidden-section');
+        document.getElementById('quiz-container').classList.add('hidden-section');
+        document.getElementById('result-container').classList.add('hidden-section');
+        document.getElementById('teacher-dashboard').classList.remove('hidden-section');
+    } else {
+        document.getElementById('pwd-error').classList.remove('hidden');
+    }
+}
+
+function logoutTeacher() {
+    location.reload();
+}
+
+window.toggleTeacherModal = toggleTeacherModal;
+window.verifyTeacher = verifyTeacher;
+window.logoutTeacher = logoutTeacher;
+
+// --- Dashboard Logic ---
+
+let classResults = [];
+
+function handleDrop(e) {
+    e.preventDefault();
+    handleFiles(e.dataTransfer.files);
+}
+
+function handleFiles(files) {
+    Array.from(files).forEach(file => {
+        if (!file.name.toLowerCase().endsWith('.csv')) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const text = e.target.result;
+                const lines = text.trim().split('\n');
+                if (lines.length < 2) return; 
+                
+                const rowStr = lines[1];
+                const matches = rowStr.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
+                
+                if (!matches || matches.length < 8) throw new Error("Invalid CSV Format");
+
+                const clean = (str) => str ? str.replace(/^"|"$/g, '').replace(/""/g, '"') : "";
+
+                const res = {
+                    name: clean(matches[0]),
+                    studentId: clean(matches[1]), // Capture Student ID
+                    period: clean(matches[2]),
+                    score: parseInt(matches[3]),
+                    rawScore: parseInt(matches[4]),
+                    total: parseInt(matches[5]),
+                    timestamp: clean(matches[6]),
+                    missed: clean(matches[7]).split('|').filter(s => s !== "").map(Number)
+                };
+
+                if(!classResults.some(r => r.name === res.name && r.timestamp === res.timestamp)) {
+                    classResults.push(res);
+                }
+                updateDashboard();
+            } catch (err) {
+                console.error("Error parsing file:", file.name, err);
+            }
+        };
+        reader.readAsText(file);
+    });
+}
+
+function updateDashboard() {
+    const totalStudents = classResults.length;
+    const avgScore = Math.round(classResults.reduce((acc, curr) => acc + curr.score, 0) / totalStudents) || 0;
+    const highScore = Math.max(...classResults.map(r => r.score), 0);
+
+    document.getElementById('stat-count').innerText = totalStudents;
+    document.getElementById('stat-avg').innerText = avgScore + "%";
+    document.getElementById('stat-high').innerText = highScore + "%";
+
+    const tbody = document.getElementById('results-table-body');
+    tbody.innerHTML = classResults.map(r => `
+        <tr class="border-b hover:bg-gray-50">
+            <td class="p-3 font-medium">${r.name}</td>
+            <td class="p-3 text-gray-500">${r.period}</td>
+            <td class="p-3 font-bold ${getScoreColor(r.score)}">${r.score}%</td>
+            <td class="p-3 text-xs text-gray-400">${r.missed.map(i => i+1).join(', ')}</td>
+        </tr>
+    `).join('');
+
+    const questionMissCounts = {};
+    classResults.forEach(r => {
+        r.missed.forEach(qIdx => {
+            if (!isNaN(qIdx)) {
+                questionMissCounts[qIdx] = (questionMissCounts[qIdx] || 0) + 1;
+            }
+        });
+    });
+
+    const sortedMissed = Object.keys(questionMissCounts)
+        .map(key => ({ 
+            index: parseInt(key), 
+            count: questionMissCounts[key], 
+            text: rawQuizData[key].eng // Display the prompt Question 
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3);
+
+    const missedContainer = document.getElementById('missed-questions-list');
+    if (sortedMissed.length > 0) {
+        missedContainer.innerHTML = sortedMissed.map(item => {
+            const pct = Math.round((item.count / totalStudents) * 100);
+            return `
+                <div class="flex items-start bg-white p-3 rounded border shadow-sm">
+                    <span class="bg-red-100 text-red-800 font-bold px-2 py-1 rounded text-xs mr-3">Q${item.index + 1}</span>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-800">${item.text}</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                            <div class="bg-red-500 h-2 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-xs text-right text-red-600 mt-1">${pct}% of class missed this</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+function getScoreColor(score) {
+    if(score >= 90) return 'text-green-600';
+    if(score >= 70) return 'text-yellow-600';
+    return 'text-red-600';
+}
+</script>
+</body>
+</html>
